@@ -7,7 +7,7 @@
 **WhatsApp Web, reimagined as a fast glass desktop app for Windows.**
 One-click original-quality file sending, themes, beautiful fonts, app lock, scheduling — and it stays out of your way.
 
-[![Latest release: v1.2.0](.github/badges/release.svg)](https://github.com/MaxSpecterZero/glasschat/releases/latest)
+[![Latest release: v1.2.1](.github/badges/release.svg)](https://github.com/MaxSpecterZero/glasschat/releases/latest)
 [![License: MIT](.github/badges/license.svg)](LICENSE)
 ![Windows 10 | 11](.github/badges/windows.svg)
 ![Electron 33](.github/badges/electron.svg)
