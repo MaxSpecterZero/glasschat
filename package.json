@@ -1,7 +1,7 @@
 {
   "name": "glasschat",
   "productName": "Glasschat",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "A fast, glass-styled Windows desktop client for WhatsApp Web: one-click original-quality file sending, themes, fonts, app lock, scheduling and extensions.",
   "main": "src/main.js",
   "author": "MaxSpecterZero",

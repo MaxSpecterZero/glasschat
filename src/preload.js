@@ -1,4 +1,4 @@
-// Glasschat v1.1 — preload (isolated world on web.whatsapp.com)
+// Glasschat v1.2 — preload (isolated world on web.whatsapp.com)
 'use strict';
 const { ipcRenderer } = require('electron');
 
@@ -12,6 +12,7 @@ let S = {};
 let VERSION = '';
 let wallpaperURL = '';
 let isDark = true;
+let lastDarkSent = null;
 let locked = false;
 let dndOn = false;
 
@@ -144,10 +145,12 @@ function applyTheme() {
     'gx-glass': S.glass, 'gx-light': !isDark, 'gx-wall': !!wallpaperURL,
     'gx-privacy': S.privacyBlur, 'gx-focus': S.focusMode, 'gx-wide': S.wideChat, 'gx-compact': S.compact,
     'gx-noavatar': S.hideAvatars, 'gx-nopreview': S.hidePreviews, 'gx-squircle': S.squircle, 'gx-anim': S.animations,
-    'gx-font': !!f.stack, 'gx-msgsize': !!S.msgSize, 'gx-locked': locked
+    'gx-font': !!f.stack, 'gx-msgsize': !!S.msgSize, 'gx-locked': locked,
+    'gx-nometaai': S.hideMetaAI, 'gx-nostatus': S.hideUpdates, 'gx-nochannels': S.hideUpdates,
+    'gx-nocommunities': S.hideCommunities, 'gx-nopromos': S.hidePromos
   };
   for (const [c, on] of Object.entries(cls)) root.classList.toggle(c, !!on);
-  ipcRenderer.invoke('gx:dark', isDark);
+  if (isDark !== lastDarkSent) { lastDarkSent = isDark; ipcRenderer.invoke('gx:dark', isDark); }
   pushBridgeState();
   refreshBar();
 }
@@ -205,6 +208,61 @@ function escapeKey() {
   const t = document.activeElement || document.body;
   t.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true, cancelable: true }));
 }
+
+// ------------------------------------------------------------------ layout tagging
+// Finds WhatsApp's big containers once and marks them with gx-* classes, so the
+// CSS never needs :has() or broad descendant selectors (those made every DOM
+// change in WhatsApp re-check the whole page, which caused the lag).
+let lastCompose = null;
+const addCls = (el, c) => { if (el && !el.classList.contains(c)) el.classList.add(c); };
+function clearUp(el, stop) { for (; el && el !== stop && el.id !== 'app' && el !== document.body; el = el.parentElement) addCls(el, 'gx-clear'); }
+function tagLayout() {
+  try {
+    const app = document.getElementById('app'); if (!app) return;
+    const side = document.getElementById('side');
+    const main = document.getElementById('main');
+    const sidecol = side && side.parentElement;
+    if (sidecol && sidecol !== app) { addCls(sidecol, 'gx-sidecol'); clearUp(sidecol.parentElement, app); }
+    const maincol = main && main.parentElement;
+    if (maincol && maincol !== app) {
+      clearUp(maincol, app);
+      const parent = maincol.parentElement;
+      if (parent) for (const sib of parent.children) {
+        if (sib === maincol || sib.classList.contains('gx-sidecol') || sib.tagName === 'HEADER' || (side && sib.contains(side))) continue;
+        sib.classList.toggle('gx-sidepanel', sib.childElementCount > 0);
+      }
+    }
+    // left navigation rail: a header that is not part of the chat list or the chat
+    for (const hd of app.querySelectorAll('header')) {
+      if (hd.closest('#side, #main')) continue;
+      addCls(hd, 'gx-rail');
+      for (const b of hd.querySelectorAll('button, [role="button"], a')) {
+        const l = (b.getAttribute('aria-label') || b.getAttribute('title') || '').toLowerCase();
+        const item = b.closest('[data-navbar-item]') || b;
+        item.classList.toggle('gx-nav-status', /status|updates/.test(l));
+        item.classList.toggle('gx-nav-channels', /channel/.test(l));
+        item.classList.toggle('gx-nav-communities', /communit/.test(l));
+      }
+    }
+    if (side) for (const b of side.querySelectorAll('[data-testid*="banner"]')) {
+      if (/download|get the app|for windows|for mac/i.test(b.textContent || '')) addCls(b, 'gx-promo');
+    }
+    // message box: style exactly one wrapper (innermost box holding the input and the buttons)
+    const input = composeBox();
+    if (input && input !== lastCompose) {
+      lastCompose = input;
+      const footer = input.closest('footer');
+      for (const el of footer ? footer.querySelectorAll('.gx-compose') : []) el.classList.remove('gx-compose');
+      let box = input.parentElement;
+      for (let el = input.parentElement; el && el !== footer; el = el.parentElement) {
+        if (el.querySelector('button, [role="button"]')) { box = el; break; }
+      }
+      addCls(box, 'gx-compose');
+    }
+  } catch (e) { logErr('tag', e); }
+}
+let tagQueued = false;
+function queueTag() { if (tagQueued) return; tagQueued = true; requestAnimationFrame(() => { tagQueued = false; tagLayout(); }); }
 
 // ------------------------------------------------------------------ sending files
 let consumedWaiter = null;
@@ -271,7 +329,7 @@ function showChooser(files, mode) {
   if (def === 'document') ui.tileDoc.prepend(h('span', { class: 'gx-tag' }, 'Default'));
   if (def === 'media') ui.tileMedia.prepend(h('span', { class: 'gx-tag' }, 'Default'));
   const allMedia = files && files.length && files.every(isMedia);
-  ui.tileMedia.style.opacity = files && files.length && !allMedia ? '.45' : '';
+  ui.tileMedia.classList.toggle('dim', !!(files && files.length && !allMedia));
   ui.dropHint.textContent = files ? 'Click a choice · Esc to cancel' : (S.dropMode === 'ask' ? 'Drop on a choice · drop anywhere else to cancel' : 'Drop anywhere for the default, or on a choice');
   ui.drop.classList.add('on');
 }
@@ -383,8 +441,16 @@ function buildUI() {
     h('div', { class: 'gx-brand' }, h('i', { class: 'gx-logo' }), h('span', { class: 'gx-name' }, 'Glasschat'), ui.unread, ui.chat),
     h('div', { class: 'gx-search', role: 'button', tabindex: '0', onclick: () => openPalette(), onkeydown: e => e.key === 'Enter' && openPalette() },
       icon('search'), h('span', null, 'Search actions, themes, quick replies…'), h('kbd', null, 'Ctrl K')),
-    h('div', { class: 'gx-tools' }, ui.tSend, ui.tSnip, ui.tDrop, sep(), ui.tSnips, ui.tNotes, ui.tSched, sep(),
-      ui.tPrivacy, ui.tDnd, ui.tLock, ui.tFocus, sep(), ui.tTheme, ui.tTop, ui.tMini, ui.tSet));
+    // v1.2: a calmer bar. Drop mode, focus, theme and always-on-top live in Ctrl+K and Settings.
+    h('div', { class: 'gx-tools' }, ui.tSend, ui.tSnip, sep(), ui.tSnips, ui.tNotes, ui.tSched, sep(),
+      ui.tPrivacy, ui.tDnd, ui.tLock, sep(), ui.tMini, ui.tSet));
+  // Windows keeps the last cursor when the mouse leaves the draggable top bar,
+  // which left a "hand" cursor over the whole page. Force a cursor refresh.
+  bar.addEventListener('pointerleave', () => {
+    const st = document.documentElement.style;
+    st.cursor = 'default';
+    window.addEventListener('pointermove', () => requestAnimationFrame(() => { st.cursor = ''; }), { once: true });
+  });
 
   ui.scrim = h('div', { id: 'gx-scrim', onclick: () => toggleDrawer(false) });
   ui.tabs = h('nav', { id: 'gx-tabs' });
@@ -523,7 +589,8 @@ function setupPaste() {
 }
 function setupFormatBar() {
   document.addEventListener('selectionchange', () => {
-    if (!S.formatting) { ui.fmt.classList.remove('on'); return; }
+    const ae = document.activeElement;
+    if (!S.formatting || !ae || !ae.isContentEditable || !ae.closest('footer')) { if (ui.fmt.classList.contains('on')) ui.fmt.classList.remove('on'); return; }
     const box = composeBox(); const sel = window.getSelection();
     if (!box || !sel.rangeCount || sel.isCollapsed || !box.contains(sel.anchorNode)) { ui.fmt.classList.remove('on'); return; }
     const r = sel.getRangeAt(0).getBoundingClientRect();
@@ -633,6 +700,10 @@ function commands() {
     { label: S.hasPin ? 'Lock Glasschat now' : 'Set up app lock (PIN)', hint: 'Ctrl+L', icon: 'lock', run: () => S.hasPin ? ipcRenderer.invoke('gx:lock-now') : openDrawer('privacy') },
     { label: `Privacy blur: ${t(S.privacyBlur)}`, hint: 'Ctrl+Shift+P', icon: 'eyeoff', run: () => set({ privacyBlur: !S.privacyBlur }) },
     { label: `Focus mode: ${t(S.focusMode)}`, hint: 'Ctrl+Shift+F', icon: 'focus', run: () => set({ focusMode: !S.focusMode }) },
+    { label: `Hide Meta AI: ${t(S.hideMetaAI)}`, icon: 'eyeoff', run: () => set({ hideMetaAI: !S.hideMetaAI }) },
+    { label: `Hide Updates (Status & Channels): ${t(S.hideUpdates)}`, icon: 'eyeoff', run: () => set({ hideUpdates: !S.hideUpdates }) },
+    { label: `Hide Communities: ${t(S.hideCommunities)}`, icon: 'eyeoff', run: () => set({ hideCommunities: !S.hideCommunities }) },
+    { label: `Next theme`, icon: 'palette', run: nextTheme },
     { label: `Wide chat: ${t(S.wideChat)}`, icon: 'wide', run: () => set({ wideChat: !S.wideChat }) },
     { label: `Compact bubbles: ${t(S.compact)}`, icon: 'sliders', run: () => set({ compact: !S.compact }) },
     { label: `Glass effect: ${t(S.glass)}`, icon: 'palette', run: () => set({ glass: !S.glass }) },
@@ -686,7 +757,7 @@ function paletteKeys(e) {
 
 // ------------------------------------------------------------------ settings drawer
 let tab = 'look';
-const TABS = [['look', 'Look'], ['sending', 'Sending'], ['privacy', 'Privacy'], ['extensions', 'Extensions'], ['window', 'Window'], ['keys', 'Shortcuts'], ['about', 'About']];
+const TABS = [['look', 'Look'], ['speed', 'Speed'], ['sending', 'Sending'], ['privacy', 'Privacy'], ['extensions', 'Extensions'], ['window', 'Window'], ['keys', 'Shortcuts'], ['about', 'About']];
 function toggleDrawer(force) {
   const on = force ?? !ui.drawer.classList.contains('on');
   if (on && locked) return;
@@ -748,6 +819,21 @@ function renderTab() {
       h('input', { type: 'color', class: 'gx-color', value: S.bubbleOut || '#1d5c4a', onchange: e => set({ bubbleOut: e.target.value }) }),
       S.bubbleOut ? h('button', { class: 'gx-act small', onclick: () => set({ bubbleOut: '' }) }, 'Auto') : null));
     B.push(row('Reset look', 'Back to defaults (keeps replies, notes, PIN)', h('button', { class: 'gx-act small', onclick: () => ipcRenderer.invoke('gx:reset') }, 'Reset')));
+  }
+  if (tab === 'speed') {
+    B.push(sec('Lean WhatsApp'));
+    B.push(h('p', { class: 'gx-note' }, 'Hide the parts of WhatsApp most people never use. Nothing is deleted; switch them back on any time.'));
+    B.push(row('Hide Meta AI', 'The Meta AI button and suggestions', sw('hideMetaAI')));
+    B.push(row('Hide Updates', 'Status and Channels in the left bar', sw('hideUpdates')));
+    B.push(row('Hide Communities', 'The Communities button in the left bar', sw('hideCommunities')));
+    B.push(row('Hide app promos', '"Download WhatsApp for Windows" banners', sw('hidePromos')));
+    B.push(sec('Smoothness'));
+    B.push(row('Message animations', 'Off is smoother in long chats', sw('animations')));
+    B.push(row('Glass effect', 'Off = solid panels, lightest on older PCs', sw('glass')));
+    B.push(row('Window material', 'Solid uses the least GPU', seg('material', [['acrylic', 'Acrylic'], ['mica', 'Mica'], ['none', 'Solid']])));
+    B.push(h('div', { class: 'gx-acts' },
+      h('button', { class: 'gx-act', onclick: () => win('hard-reload') }, icon('refresh'), 'Clear cache & reload')));
+    B.push(h('p', { class: 'gx-note' }, 'If WhatsApp ever feels slow after an update, "Clear cache & reload" keeps you signed in and usually fixes it.'));
   }
   if (tab === 'sending') {
     B.push(sec('Send files'), h('div', { class: 'gx-acts' },
@@ -907,7 +993,8 @@ function onKey(e) {
 // ------------------------------------------------------------------ live chat title in the bar
 let lastTitle = null;
 setInterval(() => {
-  if (!ui.chat) return;
+  if (!ui.chat || document.hidden) return;
+  tagLayout();
   const t = chatOpen() ? chatTitle() : '';
   if (t !== lastTitle) {
     lastTitle = t;
@@ -915,7 +1002,7 @@ setInterval(() => {
     ui.tNotes.classList.toggle('on', !!(t && (S.notes || {})[t]));
     if (ui.notes.classList.contains('on')) togglePanel(null);
   }
-}, 700);
+}, 1000);
 
 // ------------------------------------------------------------------ boot
 ipcRenderer.on('gx:settings', async (_e, s) => {
@@ -961,7 +1048,11 @@ async function boot() {
     let last = null;
     const check = () => { const d = detectDark(); if (d !== last) { last = d; applyTheme(); } };
     new MutationObserver(check).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-    setInterval(check, 3000);
+    new MutationObserver(check).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    // re-tag right after clicks/keys that open chats or panels; the 1 s timer covers the rest
+    window.addEventListener('click', () => { queueTag(); setTimeout(queueTag, 250); }, true);
+    window.addEventListener('keyup', e => { if (e.key === 'Enter' || e.key === 'Escape') setTimeout(queueTag, 120); }, true);
+    tagLayout();
     ipcRenderer.invoke('gx:ready');
   } catch (e) { logErr('boot', e); }
 }

@@ -28,7 +28,11 @@
   html { scroll-behavior: smooth; }
   body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 "Inter", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; font-feature-settings: "cv11", "ss03"; overflow-x: hidden; }
   a { color: inherit; }
-  img { max-width: 100%; display: block; }
+  img { max-width: 100%; height: auto; display: block; }
+  /* screenshots: always keep their 16:10 shape, never stretch */
+  .shot img, .frame img, .gallery img { width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; }
+  /* the send-chooser shot sits in a narrow column: crop to its centre so the UI stays readable */
+  .split .frame img { aspect-ratio: 5 / 4; object-position: 50% 50%; }
   .wrap { width: min(var(--max), calc(100% - 32px)); margin: 0 auto; }
   .glow { position: fixed; inset: -20vh -10vw auto; height: 120vh; z-index: -1; pointer-events: none;
     background: radial-gradient(40vw 30vw at 15% 10%, rgba(46,230,176,.16), transparent 70%),
@@ -107,7 +111,7 @@
   .gallery figcaption { color: var(--fg3); font-size: 13.5px; margin-top: 8px; }
   dialog { border: 0; padding: 0; background: transparent; max-width: min(1300px, 94vw); }
   dialog::backdrop { background: rgba(3,6,14,.85); backdrop-filter: blur(6px); }
-  dialog img { border-radius: 12px; max-height: 86vh; width: auto; margin: 0 auto; }
+  dialog img { border-radius: 12px; max-height: 86vh; max-width: 100%; width: auto; height: auto; margin: 0 auto; object-fit: contain; }
   dialog p { text-align: center; color: var(--fg2); margin: 12px 0 0; }
   dialog .x { position: fixed; top: 18px; right: 22px; width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.08); color: #fff; font-size: 22px; cursor: pointer; }
 
@@ -189,7 +193,7 @@
 
 <main id="top">
   <header class="hero wrap">
-    <span class="eyebrow"><b>New</b> v1.1 · Free &amp; open source · Windows 10 / 11</span>
+    <span class="eyebrow"><b>New</b> v1.2 · faster &amp; leaner · Free &amp; open source · Windows 10 / 11</span>
     <h1>WhatsApp Web, <span class="g">in glass.</span></h1>
     <p class="lead">A fast, beautiful desktop app for WhatsApp Web. Drop files and send them in <strong>original quality</strong>, make it look the way you like, and lock it when you step away.</p>
     <div class="cta">
@@ -235,7 +239,7 @@
       <div class="card"><div class="ic"><svg class="i"><use href="#i-cmd"/></svg></div><h3>Command palette</h3><p><kbd>Ctrl+K</kbd> for every action, theme, font and quick reply. Quick replies on <kbd>Alt+1…9</kbd>.</p></div>
       <div class="card"><div class="ic"><svg class="i"><use href="#i-eye"/></svg></div><h3>Privacy blur</h3><p>Chats and messages stay blurred until you hover — great for screen sharing and open offices.</p></div>
       <div class="card"><div class="ic"><svg class="i"><use href="#i-tray"/></svg></div><h3>Lives in the tray</h3><p>Unread badge, mini floating window, always-on-top and a global <kbd>Ctrl+Alt+W</kbd> hotkey.</p></div>
-      <div class="card"><div class="ic"><svg class="i"><use href="#i-puzzle"/></svg></div><h3>Extensions</h3><p>Drop your own CSS or JS files into a folder and toggle them, or edit live Custom CSS.</p></div>
+      <div class="card"><div class="ic"><svg class="i"><use href="#i-puzzle"/></svg></div><h3>Lean &amp; fast</h3><p>Hide Meta AI, Updates, Communities and app promos with one switch each. Light rendering that stays smooth in long chats, plus your own CSS/JS extensions.</p></div>
     </div>
   </section>
 
@@ -265,7 +269,7 @@
       <figure><button data-cap="Privacy blur"><img src="assets/screens/08-privacy-blur.png" width="1440" height="900" loading="lazy" alt="Privacy blur hides chats and messages"></button><figcaption>Privacy blur</figcaption></figure>
       <figure><button data-cap="App lock"><img src="assets/screens/09-app-lock.png" width="1440" height="900" loading="lazy" alt="App lock screen"></button><figcaption>App lock</figcaption></figure>
       <figure><button data-cap="Settings — sending"><img src="assets/screens/13-settings-sending.png" width="1440" height="900" loading="lazy" alt="Sending settings"></button><figcaption>Sending options</figcaption></figure>
-      <figure><button data-cap="Settings — privacy"><img src="assets/screens/14-settings-privacy.png" width="1440" height="900" loading="lazy" alt="Privacy settings"></button><figcaption>Privacy settings</figcaption></figure>
+      <figure><button data-cap="Settings — speed"><img src="assets/screens/15-settings-speed.png" width="1440" height="900" loading="lazy" alt="Speed settings: hide Meta AI, Updates, Communities, app promos"></button><figcaption>Lean WhatsApp &amp; speed</figcaption></figure>
     </div>
   </section>
 

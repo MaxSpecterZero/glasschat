@@ -1,18 +1,24 @@
 /* =========================================================================
-   Glasschat v1.1 — WhatsApp Web restyle layer.
-   Built against WhatsApp Web's 2026 layout: data-testid hooks + its WDS color
-   variables. Variables below are set live by preload.js on <html>.
+   Glasschat v1.2 — WhatsApp Web restyle layer (performance rebuild).
+
+   Rules for this file (they keep WhatsApp fast):
+   - No :has() and no "#app div ..." descendant scans. Big containers are found
+     once by preload.js and tagged with gx-* classes (gx-sidecol, gx-rail,
+     gx-maincol, gx-sidepanel, gx-compose); CSS styles only those.
+   - No backdrop-filter on WhatsApp surfaces: the Windows Acrylic/Mica backdrop
+     already blurs what is behind the window, so CSS blur on top only cost GPU.
+   - Nothing that re-runs per message (no per-bubble animations or big shadows).
    ========================================================================= */
 
 :root {
   --gx-top: 42px;
   --gx-tint-rgb: 11, 18, 32;
   --gx-alpha: .5;
-  --gx-blur: 22px;
+  --gx-blur: 18px;
   --gx-accent: #2ee6b0;
   --gx-accent-rgb: 46, 230, 176;
   --gx-on-accent: #04110c;
-  --gx-radius: 16px;
+  --gx-radius: 14px;
   --gx-wall: none;
   --gx-wall-dim: .35;
   --gx-doodle: .04;
@@ -27,11 +33,11 @@
   --gx-bubble-in: color-mix(in srgb, #ffffff 8%, rgb(var(--gx-tint-rgb)));
 }
 html.gx-light {
-  --gx-line: rgba(0, 0, 0, .07);
+  --gx-line: rgba(0, 0, 0, .08);
   --gx-hover: rgba(0, 0, 0, .04);
   --gx-elev: color-mix(in srgb, rgb(var(--gx-tint-rgb)) 70%, #ffffff 30%);
   --gx-bubble-out: color-mix(in srgb, var(--gx-accent) 22%, #ffffff);
-  --gx-bubble-in: rgba(255, 255, 255, .92);
+  --gx-bubble-in: rgba(255, 255, 255, .94);
 }
 
 /* ---------- layout: room for the Glasschat top bar ---------- */
@@ -42,8 +48,8 @@ html, body { height: 100% !important; overflow: hidden !important; }
   height: auto !important; width: auto !important;
 }
 
-/* ---------- accent: replace WhatsApp green everywhere it's a brand color ---------- */
-body, #app {
+/* ---------- accent: replace WhatsApp green where it's a brand color ---------- */
+body {
   --WDS-persistent-always-branded: var(--gx-accent) !important;
   --WDS-persistent-activity-indicator: var(--gx-accent) !important;
   --WDS-green-400: var(--gx-accent) !important;
@@ -60,12 +66,10 @@ body, #app {
   --chat-bubble-border-radius: var(--gx-radius) !important;
 }
 
-/* ---------- glass mode ---------- */
+/* ---------- glass mode (variables do most of the work) ---------- */
 html.gx-glass, html.gx-glass body, html.gx-glass #app, html.gx-glass #app > div,
-html.gx-glass #app div:has(#side) {
-  background: transparent !important; background-color: transparent !important;
-}
-html.gx-glass body, html.gx-glass #app {
+html.gx-glass .gx-clear { background: transparent !important; background-color: transparent !important; }
+html.gx-glass body {
   --WDS-systems-chat-background-wallpaper: transparent !important;
   --WDS-surface-default: var(--gx-panel-soft) !important;
   --WDS-background-wash-plain: transparent !important;
@@ -81,84 +85,46 @@ html.gx-glass body, html.gx-glass #app {
   --WDS-surface-highlight: var(--gx-hover) !important;
 }
 
-/* chat list column */
-html.gx-glass #app div:has(> #side) {
-  background: var(--gx-panel) !important;
-  backdrop-filter: blur(var(--gx-blur)) saturate(150%);
-  border-right: 1px solid var(--gx-line) !important;
-}
-html.gx-glass #side, html.gx-glass #pane-side, html.gx-glass #side > div,
-html.gx-glass #side header, html.gx-glass #app header[data-testid="chatlist-header"] { background: transparent !important; }
+/* chat list column (tagged by preload) */
+html.gx-glass .gx-sidecol { background: var(--gx-panel) !important; border-right: 1px solid var(--gx-line) !important; }
+html.gx-glass #side, html.gx-glass #pane-side, html.gx-glass #side > div, html.gx-glass #side header { background: transparent !important; }
 /* left icon rail */
-html.gx-glass #app header[data-testid="chatlist-header"]:not(:has(h1, [title])) ,
-html.gx-glass #app header:has(> div > div > [data-navbar-item]) {
-  background: var(--gx-panel-strong) !important;
-  backdrop-filter: blur(var(--gx-blur));
-  border-right: 1px solid var(--gx-line) !important;
-}
+html.gx-glass .gx-rail { background: var(--gx-panel-strong) !important; border-right: 1px solid var(--gx-line) !important; }
 
 /* conversation */
 html.gx-glass #main { background: rgba(var(--gx-tint-rgb), calc(var(--gx-alpha) * .35)) !important; }
 html.gx-glass #main [data-testid="conversation-panel-body"],
 html.gx-glass #main [data-testid="conversation-panel-messages"] { background: transparent !important; }
 [data-testid="conversation-background-default_chat_wallpaper"] { opacity: var(--gx-doodle) !important; }
-html.gx-glass #main header, html.gx-glass [data-testid="conversation-header"] {
-  background: var(--gx-panel-soft) !important;
-  backdrop-filter: blur(var(--gx-blur)) saturate(150%);
-  border-bottom: 1px solid var(--gx-line) !important;
+html.gx-glass #main > header, html.gx-glass #main [data-testid="conversation-header"] {
+  background: var(--gx-panel-soft) !important; border-bottom: 1px solid var(--gx-line) !important;
 }
-html.gx-glass #main footer {
-  background: var(--gx-panel-soft) !important;
-  backdrop-filter: blur(var(--gx-blur)) saturate(150%);
-  border-top: 1px solid var(--gx-line) !important;
-}
-html.gx-glass #main footer div:has(> div > [data-testid="conversation-compose-box-input"]),
-html.gx-glass #main footer div:has(> div > div > [data-testid="conversation-compose-box-input"]) {
+html.gx-glass #main footer { background: var(--gx-panel-soft) !important; border-top: 1px solid var(--gx-line) !important; }
+/* message box: exactly ONE styled wrapper (v1.1 styled two nested ones = doubled box) */
+html.gx-glass #main footer .gx-compose {
   background: rgba(var(--gx-tint-rgb), min(1, calc(var(--gx-alpha) + .25))) !important;
   border: 1px solid var(--gx-line) !important;
   border-radius: calc(var(--gx-radius) + 6px) !important;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, .12);
 }
-/* right-side drawers (contact info, starred, search…) */
-html.gx-glass #app div:has(> #main) ~ div:not(:empty) {
-  background: var(--gx-panel) !important;
-  backdrop-filter: blur(var(--gx-blur)) saturate(150%);
-  border-left: 1px solid var(--gx-line) !important;
-}
+/* right-side panels (contact info, starred, search…) */
+html.gx-glass .gx-sidepanel { background: var(--gx-panel-strong) !important; border-left: 1px solid var(--gx-line) !important; }
 
 /* ---------- custom wallpaper ---------- */
 html.gx-wall #main {
-  background-image:
-    linear-gradient(rgba(0, 0, 0, var(--gx-wall-dim)), rgba(0, 0, 0, var(--gx-wall-dim))),
-    var(--gx-wall) !important;
-  background-size: cover !important;
-  background-position: center !important;
+  background-image: linear-gradient(rgba(0, 0, 0, var(--gx-wall-dim)), rgba(0, 0, 0, var(--gx-wall-dim))), var(--gx-wall) !important;
+  background-size: cover !important; background-position: center !important;
 }
 html.gx-light.gx-wall #main {
-  background-image:
-    linear-gradient(rgba(255, 255, 255, var(--gx-wall-dim)), rgba(255, 255, 255, var(--gx-wall-dim))),
-    var(--gx-wall) !important;
+  background-image: linear-gradient(rgba(255, 255, 255, var(--gx-wall-dim)), rgba(255, 255, 255, var(--gx-wall-dim))), var(--gx-wall) !important;
 }
 
-/* ---------- bubbles ---------- */
-#main [data-testid="msg-container"], #main [data-testid="msg-container"] > div:first-child {
-  border-radius: var(--gx-radius) !important;
-}
+/* ---------- bubbles (cheap: no blur shadows) ---------- */
+#main [data-testid="msg-container"] { border-radius: var(--gx-radius) !important; }
 #main [data-testid="tail-in"], #main [data-testid="tail-out"] { display: none !important; }
-html.gx-glass #main [data-testid="msg-container"] > div:first-child {
-  box-shadow: 0 1px 0 rgba(255, 255, 255, .05) inset, 0 6px 20px rgba(0, 0, 0, .10) !important;
-}
-html.gx-light #main [data-testid="msg-container"] > div:first-child {
-  box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 6px 18px rgba(20, 30, 50, .06) !important;
-}
 
 /* ---------- chat list polish ---------- */
-#pane-side [role="row"] [aria-selected] { border-radius: calc(var(--gx-radius) - 4px) !important; margin: 0 8px !important; transition: background-color .12s; }
-#pane-side [role="row"] [aria-selected]:hover { background-color: var(--gx-hover) !important; }
-#pane-side [role="row"] [aria-selected="true"], #pane-side [role="row"] [aria-selected="true"]:hover {
-  background-color: rgba(var(--gx-accent-rgb), .16) !important;
-  box-shadow: inset 3px 0 0 var(--gx-accent);
-}
+#pane-side [aria-selected] { border-radius: calc(var(--gx-radius) - 4px) !important; }
+#pane-side [aria-selected="true"] { background-color: rgba(var(--gx-accent-rgb), .16) !important; }
 ::selection { background: rgba(var(--gx-accent-rgb), .35); }
 
 /* slim scrollbars */
@@ -167,25 +133,23 @@ html.gx-light #main [data-testid="msg-container"] > div:first-child {
 #app ::-webkit-scrollbar-thumb:hover { background: rgba(127, 127, 127, .5) !important; }
 #app ::-webkit-scrollbar-track { background: transparent !important; }
 
-/* ---------- typography ---------- */
-html.gx-font body, html.gx-font #app {
+/* ---------- typography (variables + inheritance, no heavy universal rule) ---------- */
+html.gx-font body {
   --font-family-default: var(--gx-font) !important;
   --font-family-segoe: var(--gx-font) !important;
   --body-font-family: var(--gx-font) !important;
   --text-input-field-font-family: var(--gx-font) !important;
   --text-input-label-font-family: var(--gx-font) !important;
-}
-html.gx-font body, html.gx-font #app, html.gx-font #app *:not(code):not(pre):not(svg):not(path),
-html.gx-font #app [contenteditable] * {
   font-family: var(--gx-font) !important;
 }
+html.gx-font #app, html.gx-font #app * { font-family: inherit; }
+html.gx-font #app input, html.gx-font #app button, html.gx-font #app textarea,
+html.gx-font #app [contenteditable] { font-family: var(--gx-font) !important; }
 html.gx-font #app code, html.gx-font #app pre { font-family: "Cascadia Mono", Consolas, monospace !important; }
-html.gx-font #app { font-feature-settings: "cv11", "ss03"; -webkit-font-smoothing: antialiased; }
+html.gx-font #app { -webkit-font-smoothing: antialiased; }
 html.gx-msgsize #main [data-testid="msg-container"] .selectable-text,
 html.gx-msgsize #main [data-testid="msg-container"] [data-testid="selectable-text"],
-html.gx-msgsize #main footer [contenteditable] {
-  font-size: var(--gx-msg-size) !important; line-height: 1.45 !important;
-}
+html.gx-msgsize #main footer [contenteditable] { font-size: var(--gx-msg-size) !important; line-height: 1.45 !important; }
 
 /* =================== built-in extensions (toggled by class) =================== */
 
@@ -193,43 +157,42 @@ html.gx-msgsize #main footer [contenteditable] {
 html.gx-privacy #pane-side [data-testid="cell-frame-container"],
 html.gx-privacy #main [data-testid="msg-container"],
 html.gx-privacy [data-testid="conversation-info-header"],
-html.gx-privacy [data-testid="conversation-header-avatar"] {
-  filter: blur(7px); transition: filter .18s ease;
-}
+html.gx-privacy [data-testid="conversation-header-avatar"] { filter: blur(7px); }
 html.gx-privacy #pane-side [data-testid="cell-frame-container"]:hover,
 html.gx-privacy #main [data-testid="msg-container"]:hover,
 html.gx-privacy [data-testid="conversation-header"]:hover [data-testid="conversation-info-header"],
 html.gx-privacy [data-testid="conversation-header"]:hover [data-testid="conversation-header-avatar"] { filter: none; }
 
 /* Focus mode */
-html.gx-focus #app div:has(> #side) { display: none !important; }
+html.gx-focus .gx-sidecol { display: none !important; }
 
 /* Wide chat */
 html.gx-wide #main [data-testid="msg-container"] { max-width: min(92%, 1200px) !important; }
-html.gx-wide #main [role="row"] div:has(> [data-testid="msg-container"]) { max-width: none !important; }
 
 /* Compact bubbles */
-html.gx-compact body, html.gx-compact #app {
-  --chat-bubble-padding-vertical: 3px !important;
-  --chat-bubble-padding-horizontal: 8px !important;
-}
+html.gx-compact body { --chat-bubble-padding-vertical: 3px !important; --chat-bubble-padding-horizontal: 8px !important; }
 
 /* Hide profile pictures */
-html.gx-noavatar #pane-side img, html.gx-noavatar [data-testid="conversation-header-avatar"] img,
-html.gx-noavatar #main [data-testid="msg-container"] ~ div img[draggable] { visibility: hidden !important; }
+html.gx-noavatar #pane-side img, html.gx-noavatar [data-testid="conversation-header-avatar"] img { visibility: hidden !important; }
 
 /* Hide message previews */
 html.gx-nopreview #pane-side [data-testid="cell-frame-secondary"] > div:first-child { visibility: hidden !important; }
 
 /* Squircle avatars */
-html.gx-squircle #pane-side img, html.gx-squircle [data-testid="conversation-header-avatar"] img,
-html.gx-squircle #pane-side [data-testid="cell-frame-container"] div:has(> img),
-html.gx-squircle [data-testid="conversation-header-avatar"] div:has(> img) { border-radius: 32% !important; }
+html.gx-squircle #pane-side img, html.gx-squircle [data-testid="conversation-header-avatar"] img { border-radius: 32% !important; }
 
-/* Message animations */
-@keyframes gxIn { from { opacity: .0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-html.gx-anim #main [data-testid="msg-container"] { animation: gxIn .2s cubic-bezier(.2, .8, .2, 1) both; }
+/* Message animations (off by default: WhatsApp re-mounts rows while scrolling) */
+@keyframes gxIn { from { opacity: 0; } to { opacity: 1; } }
+html.gx-anim #main [data-testid="msg-container"] { animation: gxIn .14s ease-out both; }
 @media (prefers-reduced-motion: reduce) { html.gx-anim #main [data-testid="msg-container"] { animation: none; } }
 
-/* App lock: hide everything underneath */
-html.gx-locked #app { filter: blur(40px) saturate(.6) !important; pointer-events: none !important; }
+/* ---------- Lean WhatsApp: hide parts most users never use ---------- */
+html.gx-nometaai [aria-label="Meta AI"], html.gx-nometaai [aria-label^="Ask Meta AI"],
+html.gx-nometaai [data-testid*="meta-ai"], html.gx-nometaai [data-icon*="meta-ai"] { display: none !important; }
+html.gx-nochannels .gx-nav-channels, html.gx-nostatus .gx-nav-status,
+html.gx-nocommunities .gx-nav-communities { display: none !important; }
+html.gx-nopromos [data-testid="chat-list-banner"], html.gx-nopromos [data-testid*="download-app"],
+html.gx-nopromos [data-testid*="desktop-app-banner"], html.gx-nopromos .gx-promo { display: none !important; }
+
+/* App lock: hide everything underneath (no blur: a solid cover is instant) */
+html.gx-locked #app { visibility: hidden !important; }

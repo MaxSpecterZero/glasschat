@@ -1,4 +1,4 @@
-// Glasschat — main process (v1.1)
+// Glasschat — main process (v1.2)
 'use strict';
 
 const {
@@ -21,9 +21,12 @@ const CHROME_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/' +
   process.versions.chrome.split('.')[0] + '.0.0.0 Safari/537.36';
 const TOPBAR = 42;
-const SETTINGS_VERSION = 2;
+const SETTINGS_VERSION = 3;
 
 app.userAgentFallback = CHROME_UA;
+// Faster painting of WhatsApp's long lists; Windows occlusion tracking made hidden-window wake-ups slow.
+app.commandLine.appendSwitch('enable-gpu-rasterization');
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 app.setAppUserModelId('app.glasschat.desktop');
 
 // ---------------------------------------------------------------- settings
@@ -33,9 +36,9 @@ const DEFAULTS = {
   material: 'acrylic',
   glass: true,
   panelOpacity: 0.5,
-  blur: 22,
+  blur: 18,
   accent: '',
-  radius: 16,
+  radius: 14,
   font: 'inter',
   uiFont: 'same',
   msgSize: 0,
@@ -56,7 +59,11 @@ const DEFAULTS = {
   hideAvatars: false,
   hidePreviews: false,
   squircle: true,
-  animations: true,
+  animations: false,
+  hideMetaAI: true,
+  hideUpdates: false,
+  hideCommunities: false,
+  hidePromos: true,
   formatting: true,
   dnd: false,
   quietHours: false,
@@ -102,6 +109,13 @@ function loadSettings() {
       if (!raw.font || raw.font === 'default') settings.font = 'inter';
       settings.radius = Math.max(settings.radius, 16);
       settings.blur = Math.max(settings.blur, 22);
+    }
+    if ((raw.settingsVersion || 1) < 3) {
+      // v2 -> v3 (1.2 performance rebuild): per-message animations off, lean defaults on
+      settings.animations = false;
+      settings.blur = Math.min(settings.blur, 18);
+    }
+    if ((raw.settingsVersion || 1) < SETTINGS_VERSION) {
       settings.settingsVersion = SETTINGS_VERSION;
       saveSettings();
     }
@@ -222,7 +236,8 @@ function createWindow() {
       sandbox: true,
       nodeIntegration: false,
       spellcheck: !!settings.spellcheck,
-      backgroundThrottling: false
+      backgroundThrottling: true,
+      v8CacheOptions: 'bypassHeatCheck'
     }
   });
   if (settings.maximized) win.maximize();
@@ -686,7 +701,8 @@ function runShowcase() {
     patchSettings({ theme: 'ocean' }); await shot('12-light-ocean.png');
     await js(`document.body.classList.add('dark')`);
     patchSettings({ theme: 'aurora' }); cmd('settings'); cmd('tab:sending'); await shot('13-settings-sending.png');
-    cmd('tab:privacy'); await shot('14-settings-privacy.png'); cmd('settings');
+    cmd('tab:privacy'); await shot('14-settings-privacy.png');
+    cmd('tab:speed'); await shot('15-settings-speed.png'); cmd('settings');
     app.isQuitting = true; app.quit();
   });
   setTimeout(() => { app.isQuitting = true; app.quit(); }, 90000);

@@ -7,7 +7,7 @@
 **WhatsApp Web, reimagined as a fast glass desktop app for Windows.**
 One-click original-quality file sending, themes, beautiful fonts, app lock, scheduling — and it stays out of your way.
 
-[![Latest release: v1.1.0](.github/badges/release.svg)](https://github.com/MaxSpecterZero/glasschat/releases/latest)
+[![Latest release: v1.2.0](.github/badges/release.svg)](https://github.com/MaxSpecterZero/glasschat/releases/latest)
 [![License: MIT](.github/badges/license.svg)](LICENSE)
 ![Windows 10 | 11](.github/badges/windows.svg)
 ![Electron 33](.github/badges/electron.svg)
@@ -60,6 +60,11 @@ No chat open yet? Files wait in a bar at the top until you pick one.
 - `Ctrl+1…9` jumps to chats · **mini mode** floating window · always on top
 - Tray icon, unread badge, taskbar flash, global show/hide hotkey (`Ctrl+Alt+W`)
 - Auto-save downloads to a folder · proper right-click menu with spell-check
+
+### 🚀 Lean & fast (v1.2)
+- **Speed** settings: hide Meta AI, Updates (Status & Channels), Communities and "download the app" promos
+- Lightweight styling that stays smooth in long chats; message animations optional
+- Solid / Mica / Acrylic window material, glass on or off for older PCs
 
 ### 🧩 Extensions
 Drop your own `.css` / `.js` files into the extensions folder and toggle them in Settings, or tweak anything live in the **Custom CSS** box.
