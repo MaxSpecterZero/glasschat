@@ -227,9 +227,15 @@ function tagLayout() {
     if (maincol && maincol !== app) {
       clearUp(maincol, app);
       const parent = maincol.parentElement;
+      // Only real right-hand panels (contact info, search…). WhatsApp also keeps
+      // full-window drawer/modal layers here (click-through, empty most of the
+      // time); painting those with the panel colour dimmed the whole app (v1.2.0 bug).
+      const appW = app.clientWidth;
       if (parent) for (const sib of parent.children) {
         if (sib === maincol || sib.classList.contains('gx-sidecol') || sib.tagName === 'HEADER' || (side && sib.contains(side))) continue;
-        sib.classList.toggle('gx-sidepanel', sib.childElementCount > 0);
+        const w = sib.getBoundingClientRect().width;
+        const isPanel = sib.childElementCount > 0 && w > 0 && w < appW * 0.6 && getComputedStyle(sib).pointerEvents !== 'none';
+        sib.classList.toggle('gx-sidepanel', isPanel);
       }
     }
     // left navigation rail: a header that is not part of the chat list or the chat

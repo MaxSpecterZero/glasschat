@@ -3,6 +3,11 @@
 All notable changes to Glasschat are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.2.1] — 2026-12-01
+
+### Fixed
+- **Whole app looked dark/dimmed.** The layout tagger gave the side-panel glass colour to WhatsApp's full-window drawer and pop-up layers too (they are click-through and usually empty). Three of them stacked over the app at 77% tint. Only real side panels (narrower than 60% of the window and clickable) are tagged now.
+
 ## [1.2.0] — 2026-12-01
 
 Performance rebuild. Faster, smoother, fewer glitches.
